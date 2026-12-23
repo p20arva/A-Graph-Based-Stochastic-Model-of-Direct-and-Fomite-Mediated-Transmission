@@ -1,0 +1,46 @@
+case,schedule,status,pass_count,replicates,mean_final_pct,sd_pct,min_pct,max_pct,mean_peak_active
+reference (realistic),baseline,baseline,56,1000,78.38,14.68,1,100,35.3
+reference (realistic),f3_o0,passed,1000,1000,4.63,2.64,1,20,3.9
+reference (realistic),f2_o0,passed,1000,1000,5.34,2.99,1,20,4.4
+reference (realistic),f1_o0,passed,1000,1000,7.88,4.35,1,28,6.1
+reference (realistic),f0.5_o0,best,1000,1000,12.92,7.04,1,39,8.9
+reference (realistic),f0.5_o-1,passed,1000,1000,13.03,7.11,1,39,8.9
+reference (realistic),f0.5_o-2,passed,1000,1000,13.03,7.03,1,38,8.9
+reference (realistic),f0.5_o-3,passed,1000,1000,13.0,6.99,1,39,8.9
+2x p_direct (expt_20261220_001434 [0.024]_new),baseline,baseline,28,1000,83.0,12.65,3,100,37.9
+2x p_direct (expt_20261220_001434 [0.024]_new),f3_o0,passed,1000,1000,8.17,4.54,1,26,5.8
+2x p_direct (expt_20261220_001434 [0.024]_new),f2_o0,passed,1000,1000,9.16,5.06,1,32,6.4
+2x p_direct (expt_20261220_001434 [0.024]_new),f1_o0,passed,1000,1000,12.31,6.77,1,41,8.0
+2x p_direct (expt_20261220_001434 [0.024]_new),f0.5_o0,failed,994,1000,18.92,9.88,1,55,11.1
+2x p_direct (expt_20261220_001434 [0.024]_new),f1_o-1,passed,1000,1000,12.24,6.76,1,41,8.0
+2x p_direct (expt_20261220_001434 [0.024]_new),f1_o-2,passed,1000,1000,12.26,6.82,1,42,8.0
+2x p_direct (expt_20261220_001434 [0.024]_new),f1_o-3,best,1000,1000,12.2,6.73,1,43,8.0
+2x p_touch,baseline,baseline,0,1000,100.0,0.0,100,100,100.0
+2x p_touch,f3_o0,failed,0,1000,100.0,0.0,100,100,99.8
+2x p_touch,f4_o0,failed,0,1000,100.0,0.0,100,100,99.5
+2x p_touch,f6_o0,failed,0,1000,100.0,0.0,100,100,98.3
+2x p_touch,f8_o0,failed,0,1000,100.0,0.04,99,100,96.0
+2x p_touch,f12_o0,failed,0,1000,99.91,0.3,98,100,86.8
+2x p_touch,f24_o0,best,1000,1000,3.73,2.18,1,17,3.3
+2x p_transmit,baseline,baseline,0,1000,99.64,0.75,93,100,68.6
+2x p_transmit,f3_o0,passed,1000,1000,9.42,5.13,1,36,7.0
+2x p_transmit,f2_o0,passed,1000,1000,13.7,6.99,1,45,9.4
+2x p_transmit,f1_o0,failed,963,1000,27.79,12.49,2,67,15.8
+2x p_transmit,f2_o-1,passed,1000,1000,13.7,6.94,1,43,9.4
+2x p_transmit,f2_o-2,passed,1000,1000,13.66,7.03,1,40,9.4
+2x p_transmit,f2_o-3,best,1000,1000,13.62,7.05,1,42,9.3
+2x p_ss,baseline,baseline,17,1000,83.59,11.35,15,100,38.4
+2x p_ss,f3_o0,passed,1000,1000,8.39,4.64,1,34,6.0
+2x p_ss,f2_o0,passed,1000,1000,9.38,5.09,1,40,6.5
+2x p_ss,f1_o0,passed,1000,1000,12.42,6.44,1,48,8.2
+2x p_ss,f0.5_o0,failed,998,1000,18.86,9.29,2,52,11.1
+2x p_ss,f1_o-1,best,1000,1000,12.32,6.39,1,48,8.1
+2x p_ss,f1_o-2,passed,1000,1000,12.34,6.4,1,47,8.2
+2x p_ss,f1_o-3,passed,1000,1000,12.32,6.39,1,46,8.2
+2x p_so,baseline,baseline,0,1000,99.89,0.36,96,100,74.9
+2x p_so,f3_o0,passed,1000,1000,9.42,4.87,1,29,7.0
+2x p_so,f2_o0,best,1000,1000,13.62,6.75,1,39,9.3
+2x p_so,f1_o0,failed,957,1000,27.63,12.15,2,66,15.6
+2x p_so,f2_o-1,passed,1000,1000,13.67,6.78,1,41,9.4
+2x p_so,f2_o-2,passed,1000,1000,13.65,6.58,1,40,9.3
+2x p_so,f2_o-3,passed,1000,1000,13.66,6.68,1,40,9.4
