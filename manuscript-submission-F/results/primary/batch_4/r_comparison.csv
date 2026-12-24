@@ -1,8 +1,0 @@
-schedule,key,status,R0_v12,R0_empirical_mean,R0_empirical_min,R0_empirical_max,early_cases_last_day_mean,patient_zero_secondary_mean,share_via_object,Rt_v12_mean,Rs_7d_v12_mean,Rs_7d_fixed_mean
-No cleaning (baseline),baseline,baseline,3.4625,1.29,0.1,5.6,4.9,71.1,0.9596,0.6456,0.0198,0.3217
-3 cleanings/day (every 8 h),f3_o0,passed,3.4625,0.4025,0.125,0.8,28.34,7.2,0.5785,3.1126,0.0857,0.2678
-2 cleanings/day (every 12 h),f2_o0,passed,3.4625,0.59,0.2,1.1,23.57,10.0,0.681,2.9184,0.0715,0.3175
-1 cleanings/day (every 24 h),f1_o0,failed,3.4625,1.0,0.4,1.7,13.33,16.3,0.7849,2.4281,0.0549,0.3946
-"2 cleanings/day (every 12 h), offset -1 h",f2_o-1,best,3.4625,0.45,0.2,0.8,25.06,10.0,0.6702,2.9577,0.0691,0.3085
-"2 cleanings/day (every 12 h), offset -2 h",f2_o-2,passed,3.4625,0.4729,0.0,1.0,20.12,9.6,0.6798,2.9548,0.0703,0.3096
-"2 cleanings/day (every 12 h), offset -3 h",f2_o-3,failed,3.4625,0.6,0.0,1.2,17.79,9.6,0.6606,2.9275,0.0769,0.3073

@@ -3,12 +3,9 @@ graph_inf_v16.1.py
 
 Graph-based infection simulation, second generation. Built on graph_inf_v15 (Gen_1 Delta).
 
-v16.1 has the same model and the same mathematics as v16: with the same parameters and seed both
-give identical results. Only the default parameters, the default number of runs per schedule, the
-output folder name (expt_<date>), the time stamps and the plot legend controls differ.
 The defaults below are the REFERENCE configuration of the sensitivity analysis (1000 runs per
 schedule). All configurations of the manuscript, with their seeds, are in
-manuscript-submission-F/supporting_material/scripts/runcase.py.
+Auxiliary_Files/supporting_material/scripts/runcase.py.
 
 What is new in v16:
 - Removal trigger: when a subject is infected a countdown of a whole number of days, uniform in
