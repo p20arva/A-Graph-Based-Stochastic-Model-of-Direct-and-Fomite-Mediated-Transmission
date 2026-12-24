@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reproduction numbers: 1 cleanings/day (every 24 h)</title>
+<script src="../../plotly.min.js"></script>
+<style>
+  :root { --bg:#f4f5f7; --panel:#ffffff; --text:#222428; --muted:#6b7078; --border:#d9dce1;
+          --accent:#257de0; --tab:#e9ebef; --shadow:0 2px 10px rgba(0,0,0,.12); }
+  body.dark { --bg:#232428; --panel:#2e3035; --text:#e4e6ea; --muted:#9aa0a8; --border:#44474e;
+              --accent:#4c9bf0; --tab:#383b41; --shadow:0 2px 12px rgba(0,0,0,.45); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--text); font:14px system-ui, "Segoe UI", Arial, sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:10px 18px 0; flex-wrap:wrap; }
+  header h1 { font-size:16px; font-weight:600; margin:0; }
+  header .sub { color:var(--muted); font-size:12px; }
+  header .spacer { flex:1; }
+  .btn { background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:6px;
+         padding:5px 12px; cursor:pointer; font:inherit; font-size:13px; }
+  .btn:hover { border-color:var(--accent); }
+  nav.tabs { display:flex; gap:4px; padding:10px 18px 0; border-bottom:1px solid var(--border); }
+  nav.tabs button { background:var(--tab); color:var(--muted); border:1px solid var(--border); border-bottom:none;
+                    border-radius:8px 8px 0 0; padding:7px 16px; cursor:pointer; font:inherit; }
+  nav.tabs button.active { background:var(--panel); color:var(--text); font-weight:600;
+                           position:relative; top:1px; }
+  .hint { color:var(--muted); font-size:12px; padding:6px 18px 0; }
+  main { padding:8px 18px 18px; }
+  .tab-page { display:none; }
+  .tab-page.active { display:block; }
+  /* 34px above and below the frame: room for the collapsed legend (above) and navigator (below) */
+  .plot-wrap { position:relative; width:min(100%, calc((100vh - 220px) * 16 / 9)); aspect-ratio:16 / 9;
+               margin:34px auto; background:var(--panel); border:1px solid var(--border); border-radius:8px; }
+  .plot { position:absolute; inset:0; }
+  .floating { position:absolute; background:var(--panel); border:1px solid var(--border); border-radius:8px;
+              box-shadow:var(--shadow); z-index:5; font-size:12px; opacity:.96; }
+  .floating .head { display:flex; align-items:center; gap:8px; padding:5px 9px; cursor:pointer;
+                    user-select:none; font-weight:600; }
+  .floating .head .chev { margin-left:auto; color:var(--muted); transition:transform .15s; }
+  .floating.collapsed .head .chev { transform:rotate(-90deg); }
+  .floating.collapsed .body { display:none; }
+  .legend { top:62px; right:22px; max-width:46%; }
+  .legend.collapsed { top:auto; bottom:calc(100% + 5px); right:0; }
+  .legend .body { padding:2px 6px 6px; }
+  .legend .row { display:flex; align-items:center; gap:8px; padding:3px 4px; border-radius:4px; cursor:pointer; }
+  .legend .row:hover { background:var(--tab); }
+  .legend .row.off { opacity:.4; }
+  .legend .sw { width:22px; height:0; border-top:3px solid; flex:none; }
+  .legend .sw.fill { height:10px; border-top:none; }
+  .legend .sw.mark { width:10px; height:10px; border:none; border-radius:2px; transform:rotate(45deg); }
+  .legend { transform-origin:0 0; }
+  .legend .head { cursor:move; }
+  .legend.collapsed .head { cursor:pointer; }
+  .legend .reset { margin-left:auto; border:1px solid var(--border); background:var(--tab); color:var(--muted);
+                   border-radius:4px; font:inherit; font-size:11px; line-height:1; padding:2px 5px; cursor:pointer; }
+  .legend .reset:hover { color:var(--text); border-color:var(--accent); }
+  .legend .reset + .chev { margin-left:0; }
+  .legend .grip { position:absolute; right:1px; bottom:1px; width:12px; height:12px; cursor:nwse-resize;
+                  border-bottom-right-radius:7px; opacity:.7;
+                  background:linear-gradient(135deg, transparent 55%, var(--muted) 55%, var(--muted) 65%,
+                             transparent 65%, transparent 75%, var(--muted) 75%, var(--muted) 85%, transparent 85%); }
+  .legend .grip:hover { opacity:1; }
+  .legend.collapsed .reset, .legend.collapsed .grip { display:none; }
+  .legend .head .chev { cursor:pointer; padding:1px 5px; border-radius:4px; }
+  .legend .head .chev:hover { color:var(--text); background:var(--tab); }
+  .minimap { bottom:66px; right:22px; width:max(220px, 24%); }
+  .minimap.collapsed { bottom:auto; top:calc(100% + 5px); right:0; width:auto; }
+  .floating.collapsed { box-shadow:none; opacity:1; }
+  .minimap .body { padding:0 6px 6px; }
+  .minimap .mini { width:100%; aspect-ratio:16 / 9; cursor:crosshair; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="page-title"></h1>
+  <span class="sub" id="page-sub"></span>
+  <span class="spacer"></span>
+  <button class="btn" id="theme-btn" title="Light / dark mode"></button>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<div class="hint">Scroll = zoom, drag = zoom box (pan from the toolbar), double click = autoscale.
+  Navigator: click or drag to move the view. Camera button = PNG of the visible view (16:9).</div>
+<main id="pages"></main>
+<script>
+const TABS = [{"id": "r0", "label": "R0", "title": "R0: v12 formula vs measured on the infection chains", "subtitle": "v12 NGM 3.4625 (per-day rates, no infectious period) | empirical: mean 1.00 secondary infections of the first 10% of cases after patient zero (patient zero: mean 16.3)", "xtitle": "Run", "ytitle": "Secondary infections per case", "traces": [{"type": "bar", "name": "R0 empirical (first 10% of cases after patient zero)", "x": ["run 0", "run 1", "run 2", "run 3", "run 4", "run 5", "run 6", "run 7", "run 8", "run 9"], "y": [1.6, 0.7, 1.7, 1.3, 1.1, 1.0, 0.9, 0.4, 0.4, 0.9], "marker": {"color": "#257de0"}, "customdata": [[11.917, 18], [10.458, 21], [15.167, 12], [15.792, 12], [19.625, 6], [4.917, 26], [27.875, 7], [11.667, 17], [9.875, 25], [6.0, 19]], "hovertemplate": "R0 empirical %{y:.2f}<br>early cases infected by day %{customdata[0]:.1f}<br>patient zero infected %{customdata[1]}<extra></extra>"}, {"type": "scatter", "mode": "lines", "name": "R0 v12 (NGM) = 3.4625", "x": ["run 0", "run 1", "run 2", "run 3", "run 4", "run 5", "run 6", "run 7", "run 8", "run 9"], "y": [3.4625, 3.4625, 3.4625, 3.4625, 3.4625, 3.4625, 3.4625, 3.4625, 3.4625, 3.4625], "line": {"color": "#f47230", "width": 2.5, "dash": "dash"}, "hovertemplate": "R0 v12 %{y:.4f}<extra></extra>"}], "categorical": true, "layout": {"xaxis": {"type": "category"}, "hovermode": "closest"}}, {"id": "rt", "label": "Rt vs R_case", "title": "Rt (v12) vs case reproduction number (corrected)", "subtitle": "R_case 7d = secondary infections (direct + through objects, until the end of the horizon) per subject infected in the last 7 days; cohorts after the dotted line are cut by the horizon", "ytitle": "Reproduction number", "traces": [{"type": "scatter", "mode": "lines", "name": "Rt v12 = R0 x S/N (mean of runs)", "x": [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5, 40.5, 41.5, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, 48.5, 49.5, 50.5, 51.5, 52.5, 53.5, 54.5, 55.5, 56.5, 57.5, 58.5, 59.5, 60.5, 61.5, 62.5, 63.5, 64.5, 65.5, 66.5, 67.5, 68.5, 69.5, 70.5, 71.5, 72.5, 73.5, 74.5, 75.5, 76.5, 77.5, 78.5, 79.5], "y": [3.4141, 3.3898, 3.3586, 3.3448, 3.3171, 3.2651, 3.2236, 3.2167, 3.182, 3.1301, 3.092, 3.0401, 3.0331, 3.0228, 2.9985, 2.9535, 2.9293, 2.8947, 2.8635, 2.8427, 2.7908, 2.7423, 2.7146, 2.6973, 2.6904, 2.6627, 2.6384, 2.6177, 2.5692, 2.5553, 2.5311, 2.5034, 2.4688, 2.4549, 2.4307, 2.3857, 2.3614, 2.351, 2.3095, 2.2714, 2.261, 2.2299, 2.2195, 2.2125, 2.2091, 2.1952, 2.1883, 2.1675, 2.1606, 2.1364, 2.1191, 2.1052, 2.0879, 2.074, 2.0602, 2.029, 2.0186, 2.0186, 2.0013, 1.9978, 1.9978, 1.9944, 1.9944, 1.9771, 1.9667, 1.9598, 1.9528, 1.9425, 1.9355, 1.9217, 1.9078, 1.9044, 1.9009, 1.894, 1.8836, 1.8801, 1.8732, 1.8732, 1.8697, 1.8663], "visible": true, "line": {"color": "#f47230", "width": 2, "dash": "dash"}, "hovertemplate": "%{y:.4f}"}, {"type": "scatter", "mode": "lines", "name": "R_case 7d (corrected, pooled over runs)", "x": [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5, 40.5, 41.5, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, 48.5, 49.5, 50.5, 51.5, 52.5, 53.5, 54.5, 55.5, 56.5, 57.5, 58.5, 59.5, 60.5, 61.5, 62.5, 63.5, 64.5, 65.5, 66.5, 67.5, 68.5, 69.5, 70.5, 71.5, 72.5, 73.5, 74.5, 75.5, 76.5, 77.5, 78.5, 79.5], "y": [3.75, 1.9091, 1.45, 1.2083, 1.1875, 1.0426, 0.9153, 0.6842, 0.85, 0.7576, 0.7671, 0.6625, 0.6567, 0.6897, 0.6984, 0.6515, 0.7586, 0.7895, 1.098, 1.0182, 1.1343, 1.1216, 1.0145, 0.9254, 0.9322, 0.6552, 0.6949, 0.42, 0.34, 0.3478, 0.3958, 0.5, 0.5893, 0.5472, 0.5926, 0.6226, 0.6786, 0.6731, 0.5536, 0.5263, 0.5179, 0.4655, 0.3958, 0.2791, 0.2927, 0.303, 0.25, 0.5185, 0.75, 0.7917, 0.7037, 0.8667, 0.8065, 0.7273, 0.5484, 0.5, 0.4706, 0.5172, 0.3333, 0.3462, 0.4091, 0.4211, 0.3, 0.1667, 0.1333, 0.0, 0.0769, 0.0625, 0.0588, 0.0476, 0.05, 0.0556, 0.0588, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "visible": true, "line": {"color": "#257de0", "width": 2.4}, "hovertemplate": "%{y:.4f}"}, {"type": "bar", "name": "Infected in the 7-day cohort (all runs)", "x": [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5, 40.5, 41.5, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, 48.5, 49.5, 50.5, 51.5, 52.5, 53.5, 54.5, 55.5, 56.5, 57.5, 58.5, 59.5, 60.5, 61.5, 62.5, 63.5, 64.5, 65.5, 66.5, 67.5, 68.5, 69.5, 70.5, 71.5, 72.5, 73.5, 74.5, 75.5, 76.5, 77.5, 78.5, 79.5], "y": [4, 11, 20, 24, 32, 47, 59, 57, 60, 66, 73, 80, 67, 58, 63, 66, 58, 57, 51, 55, 67, 74, 69, 67, 59, 58, 59, 50, 50, 46, 48, 54, 56, 53, 54, 53, 56, 52, 56, 57, 56, 58, 48, 43, 41, 33, 24, 27, 20, 24, 27, 30, 31, 33, 31, 38, 34, 29, 30, 26, 22, 19, 10, 12, 15, 12, 13, 16, 17, 21, 20, 18, 17, 17, 17, 16, 14, 10, 10, 10], "yaxis": "y2", "marker": {"color": "rgba(150,155,165,0.35)"}, "hovertemplate": "%{y} cases"}, {"type": "scatter", "mode": "lines", "name": "Horizon cut: cohorts after day 58 are not complete (removal up to 22 d after infection)", "x": [58, 58], "y": [0, 3.75], "visible": true, "line": {"color": "#b9bec7", "width": 1.2, "dash": "dot"}, "hoverinfo": "skip"}], "xrange": [0, 80], "layout": {"yaxis2": {"overlaying": "y", "side": "right", "showgrid": false, "rangemode": "tozero", "title": {"text": "Cohort size (all runs)"}}, "margin": {"r": 70}}}, {"id": "rs", "label": "Rs", "title": "Rs 7-day: v12 vs corrected", "subtitle": "78% of all new infections came through objects; v12 Rs leaves them out", "ytitle": "New infections per infected subject (7 days)", "traces": [{"type": "scatter", "mode": "lines", "name": "Rs_7d v12 (subject->subject only, window bug)", "x": [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5, 40.5, 41.5, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, 48.5, 49.5, 50.5, 51.5, 52.5, 53.5, 54.5, 55.5, 56.5, 57.5, 58.5, 59.5, 60.5, 61.5, 62.5, 63.5, 64.5, 65.5, 66.5, 67.5, 68.5, 69.5, 70.5, 71.5, 72.5, 73.5, 74.5, 75.5, 76.5, 77.5, 78.5, 79.5], "y": [0.05, 0.1, 0.15, 0.25, 0.2747, 0.2824, 0.1934, 0.1671, 0.1672, 0.166, 0.1462, 0.1469, 0.1103, 0.1082, 0.1052, 0.0895, 0.0648, 0.0634, 0.0392, 0.0336, 0.0471, 0.051, 0.0593, 0.0601, 0.0535, 0.0604, 0.0714, 0.0758, 0.0609, 0.0491, 0.0592, 0.0513, 0.0521, 0.0389, 0.0316, 0.0326, 0.0344, 0.0249, 0.0434, 0.0422, 0.0407, 0.041, 0.0432, 0.0393, 0.0383, 0.0267, 0.0214, 0.0208, 0.0209, 0.0229, 0.0226, 0.02, 0.0197, 0.0199, 0.0211, 0.0155, 0.0147, 0.0144, 0.0141, 0.0126, 0.0104, 0.0087, 0.0066, 0.0044, 0.0061, 0.0107, 0.0089, 0.0088, 0.0088, 0.0107, 0.0133, 0.0131, 0.0086, 0.01, 0.0116, 0.014, 0.0142, 0.0094, 0.0078, 0.0078], "visible": true, "line": {"color": "#f47230", "width": 2, "dash": "dash"}, "hovertemplate": "%{y:.4f}"}, {"type": "scatter", "mode": "lines", "name": "Rs_7d fixed (all new infections / active infected, correct window)", "x": [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5, 40.5, 41.5, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, 48.5, 49.5, 50.5, 51.5, 52.5, 53.5, 54.5, 55.5, 56.5, 57.5, 58.5, 59.5, 60.5, 61.5, 62.5, 63.5, 64.5, 65.5, 66.5, 67.5, 68.5, 69.5, 70.5, 71.5, 72.5, 73.5, 74.5, 75.5, 76.5, 77.5, 78.5, 79.5], "y": [0.1667, 0.4083, 0.724, 0.7679, 0.9991, 1.3325, 1.4713, 1.1648, 1.1071, 1.1143, 1.0281, 0.9808, 0.7329, 0.5941, 0.5882, 0.5686, 0.4621, 0.4238, 0.3713, 0.398, 0.4302, 0.4562, 0.396, 0.3698, 0.3133, 0.2925, 0.2869, 0.2648, 0.2715, 0.2769, 0.2948, 0.3435, 0.359, 0.3418, 0.3309, 0.3295, 0.354, 0.3259, 0.3552, 0.3439, 0.3239, 0.338, 0.2767, 0.2379, 0.2341, 0.1828, 0.1442, 0.2084, 0.1708, 0.1933, 0.2346, 0.2532, 0.2894, 0.2952, 0.2513, 0.3268, 0.3099, 0.2649, 0.2778, 0.2301, 0.2106, 0.1885, 0.0834, 0.1686, 0.2484, 0.2174, 0.2404, 0.2762, 0.31, 0.3562, 0.2833, 0.2322, 0.2364, 0.2377, 0.2364, 0.2118, 0.1834, 0.144, 0.156, 0.1619], "visible": true, "line": {"color": "#257de0", "width": 2.4}, "hovertemplate": "%{y:.4f}"}], "xrange": [0, 80]}];
+const META = {"file": "r_numbers_f1_o0", "label": "Reproduction numbers, v12 vs corrected: 1 cleanings/day (every 24 h)", "subtitle": "graph_inf_v16.1 Delta, 10 runs, horizon 80 days"};
+const THEMES = {
+  light: { paper:"#ffffff", font:"#222428", grid:"#e6e8ec", zero:"#c9ccd2", hoverbg:"#ffffff",
+           legendbg:"rgba(255,255,255,0.88)", rect:"#e0452f", rectfill:"rgba(224,69,47,0.10)" },
+  dark:  { paper:"#2e3035", font:"#e4e6ea", grid:"#41444b", zero:"#5a5e66", hoverbg:"#383b41",
+           legendbg:"rgba(46,48,53,0.88)", rect:"#ff6b57", rectfill:"rgba(255,107,87,0.14)" }
+};
+let theme = localStorage.getItem("graph_inf_theme") || "dark";
+const pages = {};   // tab id -> {gd, mini, rendered, tab}
+
+function themeLayout(t) {
+  const c = THEMES[t];
+  return {
+    paper_bgcolor: c.paper, plot_bgcolor: c.paper, font: { color: c.font },
+    "xaxis.gridcolor": c.grid, "yaxis.gridcolor": c.grid,
+    "xaxis.zerolinecolor": c.zero, "yaxis.zerolinecolor": c.zero,
+    "xaxis.linecolor": c.zero, "yaxis.linecolor": c.zero,
+    "hoverlabel.bgcolor": c.hoverbg, "hoverlabel.font.color": c.font,
+    "modebar.bgcolor": "rgba(0,0,0,0)", "modebar.color": c.font, "modebar.activecolor": "#4c9bf0"
+  };
+}
+
+function nested(flat) {   // {"a.b": 1} -> {a: {b: 1}}
+  const out = {};
+  for (const [k, v] of Object.entries(flat)) {
+    const parts = k.split("."); let o = out;
+    parts.slice(0, -1).forEach(p => { o[p] = o[p] || {}; o = o[p]; });
+    o[parts[parts.length - 1]] = v;
+  }
+  return out;
+}
+
+function merge(a, b) {
+  for (const [k, v] of Object.entries(b)) {
+    if (v && typeof v === "object" && !Array.isArray(v)) { a[k] = merge(a[k] || {}, v); } else { a[k] = v; }
+  }
+  return a;
+}
+
+function clone(o) { return JSON.parse(JSON.stringify(o || {})); }
+
+function mainLayout(tab) {
+  const base = {
+    title: { text: tab.title + "<br><sup>" + tab.subtitle + "</sup>", x: 0.01, xanchor: "left", font: { size: 16 } },
+    margin: { l: 72, r: 22, t: 62, b: 58 },
+    xaxis: { title: { text: tab.xtitle || "Day" }, autorange: true, showline: true },
+    yaxis: { title: { text: tab.ytitle }, autorange: true, rangemode: "tozero", showline: true },
+    hovermode: "x unified", showlegend: false, autosize: true,
+  };
+  return merge(merge(base, clone(tab.layout)), nested(themeLayout(theme)));
+}
+
+function fullRange(tab) {
+  let xmin = Infinity, xmax = -Infinity, ymax = 0;
+  tab.traces.forEach(t => {
+    (t.x || []).forEach(v => { if (typeof v === "number") { xmin = Math.min(xmin, v); xmax = Math.max(xmax, v); } });
+    if (t.yaxis === "y2") return;   // secondary axis: its own scale
+    (t.y || []).forEach(v => { if (typeof v === "number" && v > ymax) ymax = v; });
+  });
+  return { x: tab.xrange || [xmin, xmax], y: tab.yrange || [0, (ymax || 1) * 1.05] };
+}
+
+function baseShapes(tab) { return clone((tab.layout || {}).shapes || []); }
+
+function miniLayout(tab) {
+  const r = fullRange(tab), lx = (tab.layout || {}).xaxis || {};
+  const xaxis = { range: r.x, visible: false, fixedrange: true };
+  if (lx.type) { xaxis.type = lx.type; xaxis.categoryorder = lx.categoryorder; xaxis.categoryarray = lx.categoryarray; }
+  return merge({
+    margin: { l: 2, r: 2, t: 2, b: 2 }, showlegend: false, autosize: true,
+    barmode: (tab.layout || {}).barmode, xaxis,
+    yaxis: { range: r.y, visible: false, fixedrange: true },
+    yaxis2: { overlaying: "y", visible: false, fixedrange: true, rangemode: "tozero" },
+    shapes: baseShapes(tab),
+  }, nested(themeLayout(theme)));
+}
+
+function miniTraces(tab) {
+  return tab.traces.map(t => Object.assign({}, t, {
+    hoverinfo: "skip", hovertemplate: null,
+    line: Object.assign({}, t.line || {}, { width: 1 }),
+    marker: Object.assign({}, t.marker || {}, { size: 3 }),
+  }));
+}
+
+function updateRect(p) {
+  const fl = p.gd._fullLayout, c = THEMES[theme];
+  if (!fl || !fl.xaxis) return;
+  const [x0, x1] = fl.xaxis.range, [y0, y1] = fl.yaxis.range;
+  Plotly.relayout(p.mini, { shapes: baseShapes(p.tab).concat([{ type: "rect", xref: "x", yref: "y", x0, x1, y0, y1,
+    line: { color: c.rect, width: 1.6 }, fillcolor: c.rectfill }]) });
+}
+
+function exportPNG(p) {
+  const gd = p.gd, fl = gd._fullLayout, c = THEMES[theme];
+  const layout = JSON.parse(JSON.stringify(gd.layout));
+  layout.xaxis = Object.assign(layout.xaxis || {}, { range: fl.xaxis.range.slice(), autorange: false });
+  layout.yaxis = Object.assign(layout.yaxis || {}, { range: fl.yaxis.range.slice(), autorange: false });
+  const legend = exportLegend(p, c);   // null when the legend box is collapsed
+  layout.showlegend = !!legend;
+  if (legend) layout.legend = legend;
+  layout.font = Object.assign(layout.font || {}, { size: 18 });
+  layout.title.font = { size: 24 };
+  layout.margin = { l: 100, r: 30, t: 90, b: 80 };
+  layout.width = 1920; layout.height = 1080;
+  const r = fl.xaxis.range.map(v => Number(v).toFixed(2));
+  const span = p.tab.categorical ? "" : `_day${r[0]}-${r[1]}`;
+  Plotly.toImage({ data: gd.data, layout }, { format: "png", width: 1920, height: 1080 }).then(url => {
+    const a = document.createElement("a");
+    a.href = url; a.download = `${META.file}_${p.tab.id}${span}.png`; a.click();
+  });
+}
+
+function placeLegend(p) {   // stored position (fractions of the frame) and scale -> the legend box
+  const box = p.legendBox, st = p.legendState;
+  const free = !!st.pos && !box.classList.contains("collapsed");   // collapsed: CSS spot above the frame
+  box.style.left = free ? (st.pos.x * 100) + "%" : "";
+  box.style.top = free ? (st.pos.y * 100) + "%" : "";
+  box.style.right = free ? "auto" : "";
+  box.style.width = free && st.width ? st.width + "px" : "";
+  box.style.transform = free && st.scale !== 1 ? `scale(${st.scale})` : "";
+  saveLegend(p);
+}
+function pinLegend(p) {   // switch from the CSS start spot to an explicit position, same place on screen
+  const box = p.legendBox, w = box.parentElement.getBoundingClientRect(), b = box.getBoundingClientRect();
+  p.legendState.width = box.offsetWidth + 1;   // keep the line breaks when the box moves to the right
+  p.legendState.pos = { x: (b.left - w.left) / w.width, y: (b.top - w.top) / w.height };
+  placeLegend(p);
+}
+function legendKey(tabId) { return "graph_inf_legend:" + location.pathname + ":" + tabId; }
+function loadLegend(tabId) {   // stored state of this file and tab, or the start state
+  const start = { pos: null, scale: 1, width: null };
+  try {
+    const s = JSON.parse(localStorage.getItem(legendKey(tabId)) || "null");
+    const ok = v => typeof v === "number" && isFinite(v);
+    if (!s || !s.pos || !ok(s.pos.x) || !ok(s.pos.y) || !ok(s.scale)) return start;
+    return { pos: { x: Math.min(Math.max(s.pos.x, 0), 0.98), y: Math.min(Math.max(s.pos.y, 0), 0.98) },
+             scale: Math.min(Math.max(s.scale, 0.5), 3), width: ok(s.width) ? s.width : null };
+  } catch (e) { return start; }
+}
+function saveLegend(p) {   // start state: nothing stored
+  try {
+    if (p.legendState.pos) localStorage.setItem(legendKey(p.tab.id), JSON.stringify(p.legendState));
+    else localStorage.removeItem(legendKey(p.tab.id));
+  } catch (e) { /* storage blocked: the legend still works, it is just not remembered */ }
+}
+function resetLegend(p) {
+  p.legendState = { pos: null, scale: 1, width: null };
+  placeLegend(p);
+}
+function dragWith(el, ev, onMove) {   // pointer drag on el; onMove(dx, dy); returns nothing
+  const sx = ev.clientX, sy = ev.clientY;
+  el.setPointerCapture(ev.pointerId);
+  const move = e => onMove(e.clientX - sx, e.clientY - sy);
+  const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up);
+                     el.removeEventListener("pointercancel", up); };
+  el.addEventListener("pointermove", move);
+  el.addEventListener("pointerup", up);
+  el.addEventListener("pointercancel", up);
+}
+function attachLegendControls(p) {
+  const box = p.legendBox, head = box.querySelector(".head");
+  const reset = document.createElement("button");
+  reset.className = "reset"; reset.textContent = "\u21BA"; reset.title = "Legend back to its start position and size";
+  reset.onclick = ev => { ev.stopPropagation(); resetLegend(p); };
+  head.insertBefore(reset, head.querySelector(".chev"));
+  const grip = document.createElement("div");
+  grip.className = "grip"; grip.title = "Drag to scale the legend";
+  box.appendChild(grip);
+  box._onToggle = () => placeLegend(p);
+  head.querySelector(".chev").title = "Collapse / expand the legend";
+  head.addEventListener("pointerdown", ev => {   // move: drag the header (a plain click still collapses)
+    if (ev.button !== 0 || box.classList.contains("collapsed") || ev.target.closest(".reset, .chev")) return;
+    const w = box.parentElement.getBoundingClientRect(), b = box.getBoundingClientRect();
+    let moved = false;
+    dragWith(head, ev, (dx, dy) => {
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      if (!moved) { moved = true; pinLegend(p); }
+      const left = Math.min(Math.max(b.left - w.left + dx, 0), Math.max(w.width - b.width, 0));
+      const top = Math.min(Math.max(b.top - w.top + dy, 0), Math.max(w.height - b.height, 0));
+      p.legendState.pos = { x: left / w.width, y: top / w.height };
+      placeLegend(p);
+      box._dragEnd = Date.now();
+    });
+  });
+  grip.addEventListener("pointerdown", ev => {   // scale: drag the corner grip
+    if (ev.button !== 0) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (!p.legendState.pos) pinLegend(p);
+    const b = box.getBoundingClientRect(), s0 = p.legendState.scale;
+    dragWith(grip, ev, (dx, dy) => {
+      const f = ((b.width + dx) / b.width + (b.height + dy) / b.height) / 2;
+      p.legendState.scale = Math.min(Math.max(s0 * f, 0.5), 3);
+      placeLegend(p);
+    });
+  });
+}
+function exportLegend(p, c) {   // Plotly legend at the on-screen spot of the legend box, or null
+  const box = p.legendBox, st = p.legendState;
+  if (box.classList.contains("collapsed")) return null;
+  const leg = { bgcolor: c.legendbg, bordercolor: c.grid, borderwidth: 1, font: { size: Math.round(18 * st.scale) } };
+  if (!st.pos) return Object.assign(leg, { x: 0.995, y: 0.99, xanchor: "right", yanchor: "top" });   // start spot
+  // edges of the legend rows (the PNG legend has no header) in Plotly legend units:
+  // fractions of the plotting area (0..1 inside the axes)
+  const gs = p.gd._fullLayout._size, g = p.gd.getBoundingClientRect();
+  const b = box.querySelector(".body").getBoundingClientRect();
+  const fx = v => (v - g.left - gs.l) / gs.w, fy = v => 1 - (v - g.top - gs.t) / gs.h;
+  const left = fx(b.left), right = fx(b.right), top = fy(b.top), bottom = fy(b.bottom);
+  const toRight = left + right > 1, toBottom = top + bottom < 1;   // anchor on the nearer edges
+  return Object.assign(leg, { x: toRight ? right : left, xanchor: toRight ? "right" : "left",
+                              y: toBottom ? bottom : top, yanchor: toBottom ? "bottom" : "top" });
+}
+function buildLegend(p, box) {
+  const body = box.querySelector(".body");
+  p.tab.traces.forEach((t, i) => {
+    if (t.showlegend === false) return;   // other members of a legend group
+    const members = t.legendgroup
+      ? p.tab.traces.map((u, j) => (u.legendgroup === t.legendgroup ? j : -1)).filter(j => j >= 0) : [i];
+    const row = document.createElement("div");
+    row.className = "row" + (t.visible === false ? " off" : "");
+    const sw = document.createElement("span");
+    if (t.fill) { sw.className = "sw fill"; sw.style.background = t.fillcolor; }
+    else if (t.type === "bar") { sw.className = "sw fill"; sw.style.background = t.marker.color; }
+    else if (t.mode === "markers") { sw.className = "sw mark"; sw.style.background = t.marker.color; }
+    else { sw.className = "sw"; sw.style.borderColor = t.line.color;
+           if (t.line.dash) sw.style.borderTopStyle = t.line.dash === "dot" ? "dotted" : "dashed"; }
+    const label = document.createElement("span"); label.textContent = t.name;
+    row.append(sw, label);
+    row.onclick = () => {
+      const vis = row.classList.toggle("off") ? false : true;
+      Plotly.restyle(p.gd, { visible: vis }, members);
+      Plotly.restyle(p.mini, { visible: vis }, members);
+    };
+    body.appendChild(row);
+  });
+}
+
+function floating(cls, title, collapsed) {
+  const box = document.createElement("div");
+  box.className = "floating " + cls + (collapsed ? " collapsed" : "");
+  box.innerHTML = `<div class="head"><span>${title}</span><span class="chev">&#9662;</span></div><div class="body"></div>`;
+  box.querySelector(".head").onclick = ev => {
+    if (Date.now() - (box._dragEnd || 0) < 300) return;   // end of a drag, not a click
+    if (box.classList.contains("legend") && !box.classList.contains("collapsed")
+        && !ev.target.closest(".chev")) return;   // expanded legend: only the arrow collapses it
+    box.classList.toggle("collapsed");
+    if (box._onToggle) box._onToggle();
+    const mini = box.querySelector(".mini");   // a plot drawn while hidden needs its size again
+    if (mini && mini._fullLayout) Plotly.Plots.resize(mini);
+  };
+  return box;
+}
+
+function attachNavigator(p) {
+  let dragging = false, pending = null;
+  const move = ev => {
+    const fl = p.mini._fullLayout, rect = p.mini.getBoundingClientRect();
+    const xa = fl.xaxis, ya = fl.yaxis;
+    const fx = (ev.clientX - rect.left - xa._offset) / xa._length;
+    const fy = (ev.clientY - rect.top - ya._offset) / ya._length;
+    const x = xa.range[0] + fx * (xa.range[1] - xa.range[0]);
+    const y = ya.range[1] - fy * (ya.range[1] - ya.range[0]);
+    const g = p.gd._fullLayout, w = g.xaxis.range[1] - g.xaxis.range[0], h = g.yaxis.range[1] - g.yaxis.range[0];
+    pending = { "xaxis.range": [x - w / 2, x + w / 2], "yaxis.range": [y - h / 2, y + h / 2] };
+    requestAnimationFrame(() => { if (pending) { Plotly.relayout(p.gd, pending); pending = null; } });
+  };
+  p.mini.addEventListener("mousedown", ev => { dragging = true; move(ev); ev.preventDefault(); });
+  window.addEventListener("mousemove", ev => { if (dragging) move(ev); });
+  window.addEventListener("mouseup", () => { dragging = false; });
+}
+
+function render(p) {
+  const config = {
+    responsive: true, displaylogo: false, scrollZoom: true, displayModeBar: true,
+    modeBarButtonsToRemove: ["toImage", "lasso2d", "select2d"],
+    modeBarButtonsToAdd: [{ name: "Export the visible view as PNG (16:9)", icon: Plotly.Icons.camera,
+                            click: () => exportPNG(p) }],
+  };
+  Plotly.newPlot(p.gd, p.tab.traces, mainLayout(p.tab), config);
+  Plotly.newPlot(p.mini, miniTraces(p.tab), miniLayout(p.tab), { staticPlot: true, responsive: true });
+  p.gd.on("plotly_relayout", () => updateRect(p));
+  p.gd.on("plotly_relayouting", () => updateRect(p));
+  p.gd.on("plotly_afterplot", () => updateRect(p));
+  attachNavigator(p);
+  p.rendered = true;
+  updateRect(p);
+}
+
+function showTab(id) {
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  document.querySelectorAll(".tab-page").forEach(d => d.classList.toggle("active", d.dataset.id === id));
+  const p = pages[id];
+  if (!p.rendered) render(p); else { Plotly.Plots.resize(p.gd); Plotly.Plots.resize(p.mini); }
+}
+
+function applyTheme() {
+  document.body.classList.toggle("dark", theme === "dark");
+  document.getElementById("theme-btn").textContent = theme === "dark" ? "☀ Light mode" : "☾ Dark mode";
+  Object.values(pages).forEach(p => {
+    if (!p.rendered) return;
+    Plotly.relayout(p.gd, themeLayout(theme));
+    Plotly.relayout(p.mini, themeLayout(theme)).then(() => updateRect(p));
+  });
+}
+
+document.getElementById("page-title").textContent = META.label;
+document.getElementById("page-sub").textContent = META.subtitle;
+document.getElementById("theme-btn").onclick = () => {
+  theme = theme === "dark" ? "light" : "dark";
+  localStorage.setItem("graph_inf_theme", theme);
+  applyTheme();
+};
+const nav = document.getElementById("tabs"), main = document.getElementById("pages");
+TABS.forEach(tab => {
+  const b = document.createElement("button"); b.textContent = tab.label; b.dataset.id = tab.id;
+  b.onclick = () => showTab(tab.id); nav.appendChild(b);
+  const page = document.createElement("div"); page.className = "tab-page"; page.dataset.id = tab.id;
+  const wrap = document.createElement("div"); wrap.className = "plot-wrap";
+  const gd = document.createElement("div"); gd.className = "plot";
+  const legend = floating("legend", "Legend", false);
+  const minimap = floating("minimap", "Navigator", !!tab.categorical);   // few bars: start collapsed
+  const mini = document.createElement("div"); mini.className = "mini";
+  minimap.querySelector(".body").appendChild(mini);
+  wrap.append(gd, legend, minimap); page.appendChild(wrap); main.appendChild(page);
+  pages[tab.id] = { tab, gd, mini, rendered: false, legendBox: legend,
+                    legendState: loadLegend(tab.id) };
+  buildLegend(pages[tab.id], legend);
+  attachLegendControls(pages[tab.id]);
+  placeLegend(pages[tab.id]);
+});
+applyTheme();
+showTab(TABS[0].id);
+</script>
+</body>
+</html>

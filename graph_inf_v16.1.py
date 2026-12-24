@@ -1,7 +1,14 @@
 """
-graph_inf_v16.py  (Gen_2 Alpha)
+graph_inf_v16.1.py
 
 Graph-based infection simulation, second generation. Built on graph_inf_v15 (Gen_1 Delta).
+
+v16.1 has the same model and the same mathematics as v16: with the same parameters and seed both
+give identical results. Only the default parameters, the default number of runs per schedule, the
+output folder name (expt_<date>), the time stamps and the plot legend controls differ.
+The defaults below are the REFERENCE configuration of the sensitivity analysis (1000 runs per
+schedule). All configurations of the manuscript, with their seeds, are in
+manuscript-submission-F/supporting_material/scripts/runcase.py.
 
 What is new in v16:
 - Removal trigger: when a subject is infected a countdown of a whole number of days, uniform in
@@ -12,7 +19,7 @@ What is new in v16:
 - The population is no longer constant. Recorded per step: ever infected (removed included),
   active infected (infected and not removed), removed, alive. The goal is measured on the
   EVER infected over the initial population, so removals cannot make the result look better.
-- A schedule passes only if ALL its runs pass (10/10). The best is confirmed on 10 new seeds.
+- A schedule passes only if ALL its runs pass. The best is confirmed on 10 new seeds.
 - overall/: mean % infected across the runs of every schedule, in one CSV and one plot.
 
 Model (formulas strictly from graph_inf_v12):
@@ -30,8 +37,8 @@ What was new in v15 (kept):
   Time inside the formulas is in days (t = steps / 24). A daily probability p becomes the
   per-step probability 1 - (1 - p)^(1/24), so the risk over one day is the same as in v12.
 - Object contact: v12's p_object is split into
-      p_touch    = 0.3 per day   (does the subject touch the object? converted per hour)
-      p_transmit = 0.2 per touch (does the virus pass, given a touch? not converted)
+      p_touch    per day   (does the subject touch the object? converted per hour)
+      p_transmit per touch (does the virus pass, given a touch? not converted)
   so the v12 formulas keep their form with p_object = touch x transmit.
 - Common random numbers: in every step one random number is drawn per edge in a fixed order,
   independently of the state. Cleaning draws nothing. So for a given seed every cleaning
@@ -54,7 +61,7 @@ What was new in v15 (kept):
   load, spread + sigmoid fit, search path and model curves. One plot per tab (16:9), collapsible
   legend and navigator mini-map; the camera button exports the visible part as PNG.
 
-Outputs (results/run_<date>/):
+Outputs (results/expt_<date>/):
 - baseline/  best/  failed/<schedule>/  passed/<schedule>/
 - search_summary.csv, report.txt, configuration.txt, seed.txt, plots/, source_snapshot/
 
@@ -88,12 +95,12 @@ VERSION = "graph_inf_v16.1"
 
 # --- Goal ---
 TARGET_MAX_INFECTED_FRACTION = 0.50   # at most 50% of subjects infected at the end of the horizon
-SUCCESS_PROBABILITY = 1.00            # a schedule passes only if ALL its runs pass (10/10)
+SUCCESS_PROBABILITY = 1.00            # a schedule passes only if ALL its runs pass
 REPLICATES = 1000                     # runs per schedule (run_XX uses seed base + XX)
 
 # --- Confirmation of the best schedule on new, independent seeds ---
 CONFIRM_ENABLED = True
-CONFIRM_REPLICATES = 10                # the best is re-run on 10 new seeds (also needs 10/10)
+CONFIRM_REPLICATES = 10                # the best is re-run on 10 new seeds (all must pass)
 CONFIRM_SEED_OFFSET = 1_000_000       # confirmation seeds = base + CONFIRM_SEED_OFFSET + XX
 
 # --- Cleaning search ---
@@ -208,7 +215,7 @@ def validate_config(config: SimulationConfig) -> None:
     if config.horizon_days <= 0:
         raise ValueError("horizon_days must be positive.")
     if config.steps_per_day != 24:
-        raise ValueError("v16 cleaning frequencies are defined on an hourly step: steps_per_day must be 24.")
+        raise ValueError("v16.1 cleaning frequencies are defined on an hourly step: steps_per_day must be 24.")
     for name in ["p_direct", "p_touch", "p_transmit", "p_subject_subject_edge", "p_subject_object_edge"]:
         validate_probability(name, getattr(config, name))
     if config.incubation_mean_days <= 0:

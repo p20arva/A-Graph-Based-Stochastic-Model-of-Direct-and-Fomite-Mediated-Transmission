@@ -1,7 +1,8 @@
+"""Quick check of a parameter set: python check.py '{"p_direct": 0.015}' <runs> 0,1,2,3   (0 = no cleaning)"""
 import sys, json, numpy as np
 from dataclasses import replace
 from multiprocessing import Pool
-import ginf as gi
+from ginf import gi
 def one(args):
     params, seed, freqs = args
     cfg = replace(gi.SimulationConfig(), **params)

@@ -1,20 +1,20 @@
 case,schedule,status,pass_count,replicates,mean_final_pct,sd_pct,min_pct,max_pct,mean_peak_active
-reference (realistic),baseline,baseline,56,1000,78.38,14.68,1,100,35.3
-reference (realistic),f3_o0,passed,1000,1000,4.63,2.64,1,20,3.9
-reference (realistic),f2_o0,passed,1000,1000,5.34,2.99,1,20,4.4
-reference (realistic),f1_o0,passed,1000,1000,7.88,4.35,1,28,6.1
-reference (realistic),f0.5_o0,best,1000,1000,12.92,7.04,1,39,8.9
-reference (realistic),f0.5_o-1,passed,1000,1000,13.03,7.11,1,39,8.9
-reference (realistic),f0.5_o-2,passed,1000,1000,13.03,7.03,1,38,8.9
-reference (realistic),f0.5_o-3,passed,1000,1000,13.0,6.99,1,39,8.9
-2x p_direct (expt_20261220_001434 [0.024]_new),baseline,baseline,28,1000,83.0,12.65,3,100,37.9
-2x p_direct (expt_20261220_001434 [0.024]_new),f3_o0,passed,1000,1000,8.17,4.54,1,26,5.8
-2x p_direct (expt_20261220_001434 [0.024]_new),f2_o0,passed,1000,1000,9.16,5.06,1,32,6.4
-2x p_direct (expt_20261220_001434 [0.024]_new),f1_o0,passed,1000,1000,12.31,6.77,1,41,8.0
-2x p_direct (expt_20261220_001434 [0.024]_new),f0.5_o0,failed,994,1000,18.92,9.88,1,55,11.1
-2x p_direct (expt_20261220_001434 [0.024]_new),f1_o-1,passed,1000,1000,12.24,6.76,1,41,8.0
-2x p_direct (expt_20261220_001434 [0.024]_new),f1_o-2,passed,1000,1000,12.26,6.82,1,42,8.0
-2x p_direct (expt_20261220_001434 [0.024]_new),f1_o-3,best,1000,1000,12.2,6.73,1,43,8.0
+reference,baseline,baseline,56,1000,78.38,14.68,1,100,35.3
+reference,f3_o0,passed,1000,1000,4.63,2.64,1,20,3.9
+reference,f2_o0,passed,1000,1000,5.34,2.99,1,20,4.4
+reference,f1_o0,passed,1000,1000,7.88,4.35,1,28,6.1
+reference,f0.5_o0,best,1000,1000,12.92,7.04,1,39,8.9
+reference,f0.5_o-1,passed,1000,1000,13.03,7.11,1,39,8.9
+reference,f0.5_o-2,passed,1000,1000,13.03,7.03,1,38,8.9
+reference,f0.5_o-3,passed,1000,1000,13.0,6.99,1,39,8.9
+2x p_direct,baseline,baseline,28,1000,83.0,12.65,3,100,37.9
+2x p_direct,f3_o0,passed,1000,1000,8.17,4.54,1,26,5.8
+2x p_direct,f2_o0,passed,1000,1000,9.16,5.06,1,32,6.4
+2x p_direct,f1_o0,passed,1000,1000,12.31,6.77,1,41,8.0
+2x p_direct,f0.5_o0,failed,994,1000,18.92,9.88,1,55,11.1
+2x p_direct,f1_o-1,passed,1000,1000,12.24,6.76,1,41,8.0
+2x p_direct,f1_o-2,passed,1000,1000,12.26,6.82,1,42,8.0
+2x p_direct,f1_o-3,best,1000,1000,12.2,6.73,1,43,8.0
 2x p_touch,baseline,baseline,0,1000,100.0,0.0,100,100,100.0
 2x p_touch,f3_o0,failed,0,1000,100.0,0.0,100,100,99.8
 2x p_touch,f4_o0,failed,0,1000,100.0,0.0,100,100,99.5

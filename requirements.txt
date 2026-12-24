@@ -1,0 +1,8 @@
+networkx
+numpy
+scipy
+plotly
+pandas
+matplotlib
+pillow
+kaleido

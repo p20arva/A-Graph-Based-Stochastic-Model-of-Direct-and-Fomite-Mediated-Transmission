@@ -1,0 +1,43 @@
+==================================================
+SIMULATION CONFIGURATION
+Version: graph_inf_v16.1
+Generated: 20-12-2026 00:14:34
+==================================================
+
+[model]
+n_subjects: 100
+n_objects: 60
+horizon_days: 80
+steps_per_day: 24
+p_direct: 0.024
+p_touch: 0.5
+p_transmit: 0.05
+p_subject_subject_edge: 0.1
+p_subject_object_edge: 0.25
+incubation_mean_days: 21.0
+incubation_std_days: 3.0
+logistic_k_min: 0.25
+logistic_k_max: 0.55
+vmax: 1.0
+infectious_threshold: 0.05
+patient_zero_infection_age_days: 21.0
+removal_min_days: 18
+removal_max_days: 22
+
+[experiment]
+TARGET_MAX_INFECTED_FRACTION: 0.5
+SUCCESS_PROBABILITY: 1.0
+REPLICATES: 1000
+CONFIRM_ENABLED: True
+CONFIRM_REPLICATES: 10
+CONFIRM_SEED_OFFSET: 1000000
+CLEANING_EFFICIENCY: 1.0
+FREQUENCIES: (0.5, 1, 2, 3, 4, 6, 8, 12, 24)
+START_FREQUENCY: 3
+MAX_OFFSET_HOURS: 3
+SEED: None
+SAVE_R_NUMBERS_CSV: True
+
+[constants]
+MATERIAL_DECAY: {'plastic': 0.08, 'steel': 0.06, 'cardboard': 0.22, 'fabric': 0.3}
+BASE_SHEDDING: {'patient': 1.0, 'healthcare_worker': 0.8, 'caregiver': 0.9, 'funeral_worker': 1.2}

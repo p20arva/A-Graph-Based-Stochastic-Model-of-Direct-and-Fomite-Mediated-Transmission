@@ -1,0 +1,21 @@
+graph_inf_v16.1 seed record
+timestamp: 24-12-2026 16:56:52
+seed_mode: fixed
+configured_seed (SEED): 3565143919005289222
+resolved_base_seed: 3565143919005289222
+
+Search runs (the same seeds in every schedule):
+run_00: 3565143919005289222
+run_01: 3565143919005289223
+run_02: 3565143919005289224
+run_03: 3565143919005289225
+run_04: 3565143919005289226
+run_05: 3565143919005289227
+run_06: 3565143919005289228
+run_07: 3565143919005289229
+run_08: 3565143919005289230
+run_09: 3565143919005289231
+
+Confirmation runs: seed = 3565143919005289222 + 1000000 + XX, XX = 0..9
+
+Set SEED = <resolved_base_seed> to reproduce this batch exactly.

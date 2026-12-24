@@ -1,0 +1,8 @@
+schedule,label,status,runs,runs_passing,final_ever_infected_pct_mean,final_ever_infected_pct_sd,final_ever_infected_pct_min,final_ever_infected_pct_max,final_active_infected_pct_mean,final_removed_pct_mean,peak_active_infected_pct_mean,peak_active_infected_day
+baseline,No cleaning (baseline),baseline,1000,0,99.885,0.3631899,96.0,100.0,0.127,99.758,69.463,24.83333333
+f3_o0,3 cleanings/day (every 8 h),passed,1000,1000,9.42,4.86695873,1.0,29.0,0.139,9.281,6.102,18.95833333
+f2_o0,2 cleanings/day (every 12 h),best,1000,1000,13.624,6.75160782,1.0,39.0,0.389,13.235,8.176,19.95833333
+f1_o0,1 cleanings/day (every 24 h),failed,1000,957,27.635,12.1547321,2.0,66.0,1.773,25.862,13.539,20.95833333
+f2_o-1,"2 cleanings/day (every 12 h), offset -1 h",passed,1000,1000,13.666,6.78236275,1.0,41.0,0.383,13.283,8.189,19.95833333
+f2_o-2,"2 cleanings/day (every 12 h), offset -2 h",passed,1000,1000,13.653,6.57706993,1.0,40.0,0.372,13.281,8.167,19.95833333
+f2_o-3,"2 cleanings/day (every 12 h), offset -3 h",passed,1000,1000,13.663,6.67697634,1.0,40.0,0.374,13.289,8.193,19.91666667

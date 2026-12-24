@@ -1,7 +1,10 @@
+"""Step 2 (after collect.py): pooled statistics of the primary analysis -> data/stats.json"""
 import json, numpy as np, pandas as pd
 from scipy import stats
 from scipy.optimize import curve_fit
-df=pd.read_csv('/home/claude/scripts/per_run.csv')
+from pathlib import Path
+DATA=Path(__file__).resolve().parent/'data'; DATA.mkdir(exist_ok=True)
+df=pd.read_csv(DATA/'per_run.csv')
 def cp(k,n,a=0.05):
     lo=stats.beta.ppf(a/2,k,n-k+1) if k>0 else 0.0
     hi=stats.beta.ppf(1-a/2,k+1,n-k) if k<n else 1.0
@@ -30,7 +33,9 @@ pairs=[('f2_o-1','f2_o0'),('f2_o-2','f2_o0'),('f2_o-3','f2_o0'),('f1_o0','f2_o0'
 rng=np.random.default_rng(1)
 P={}
 for a,b in pairs:
-    d=(piv[a]-piv[b])*100
+    # whole percentage points (N = 100): rounding keeps the ties exact, otherwise floating-point
+    # noise breaks them and changes the Wilcoxon ranks
+    d=((piv[a]-piv[b])*100).round(6)
     w=stats.wilcoxon(d,zero_method='wilcox') if (d!=0).any() else None
     bs=[rng.choice(d.values,len(d)).mean() for _ in range(10000)]
     P[f'{a}-{b}']=dict(mean=d.mean(),lo=np.percentile(bs,2.5),hi=np.percentile(bs,97.5),p=w.pvalue if w else None,nz=int((d!=0).sum()),pos=int((d>0).sum()),neg=int((d<0).sum()))
@@ -40,7 +45,7 @@ fr=stats.friedmanchisquare(*[piv[k] for k in ['f2_o0','f2_o-1','f2_o-2','f2_o-3'
 # monotonicity violations per seed: baseline>=f1>=f2>=f3
 v=((piv['f1_o0']>piv['baseline']).sum()+(piv['f2_o0']>piv['f1_o0']).sum()+(piv['f3_o0']>piv['f2_o0']).sum()); print('mono viol',v,'of',3*len(piv))
 # sigmoid on pooled mean curves
-cur=json.load(open('/home/claude/scripts/curves.json'))
+cur=json.load(open(DATA/'curves.json'))
 def lg(t,K,r,tm): return K/(1+np.exp(-r*(t-tm)))
 fits={}
 for k in cur:
@@ -57,4 +62,4 @@ for k in cur:
     print('fit',k,np.round(p,3),round(r2,4),'td',round(np.log(2)/p[1],2),'final',round(y[-1],3))
     # peak active and day from pooled mean
     a=np.array(cur[k]['mean_active_infected_subjects']); print('   peak active pooled',a.max(),t[a.argmax()], 'mean obj load',np.mean(cur[k]['mean_mean_object_viral_load']),np.mean(cur[k]['mean_mean_object_viral_load_pre_cleaning']))
-json.dump(dict(out=out,pairs=P,fits=fits),open('/home/claude/scripts/stats.json','w'),default=float,indent=1)
+json.dump(dict(out=out,pairs=P,fits=fits),open(DATA/'stats.json','w'),default=float,indent=1)

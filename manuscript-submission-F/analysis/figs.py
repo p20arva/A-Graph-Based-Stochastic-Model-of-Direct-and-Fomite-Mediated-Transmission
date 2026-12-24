@@ -1,14 +1,17 @@
-import json, numpy as np, pandas as pd, glob, math
+"""Step 3 (after stats.py): figures of the primary analysis -> figures/"""
+import json, numpy as np, pandas as pd, math
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from scipy import stats
-OUT='/home/claude/paper/figures/'
+from pathlib import Path
+DATA=Path(__file__).resolve().parent/'data'; DATA.mkdir(exist_ok=True)
+FIG=Path(__file__).resolve().parent/'figures'; FIG.mkdir(exist_ok=True); OUT=str(FIG)+'/'
 plt.rcParams.update({'font.size':9,'axes.spines.top':False,'axes.spines.right':False,'axes.grid':True,'grid.color':'#e6e6e6','grid.linewidth':0.6,
   'axes.edgecolor':'#555','axes.labelcolor':'#222','xtick.color':'#444','ytick.color':'#444','legend.frameon':False,'lines.linewidth':1.8,'savefig.dpi':300,'font.family':'DejaVu Sans'})
 C={'baseline':'#8a8f98','f1_o0':'#f47230','f2_o0':'#257de0','f3_o0':'#00b894'}
 L={'baseline':'No cleaning','f1_o0':'1/day (24 h)','f2_o0':'2/day (12 h)','f3_o0':'3/day (8 h)','f2_o-1':'2/day, −1 h','f2_o-2':'2/day, −2 h','f2_o-3':'2/day, −3 h'}
-cur=json.load(open('/home/claude/scripts/curves.json')); S=json.load(open('/home/claude/scripts/stats.json'))
-df=pd.read_csv('/home/claude/scripts/per_run.csv')
+cur=json.load(open(DATA/'curves.json')); S=json.load(open(DATA/'stats.json'))
+df=pd.read_csv(DATA/'per_run.csv')
 def lg(t,K,r,tm): return K/(1+np.exp(-r*(t-tm)))
 
 # Fig 2 model curves
